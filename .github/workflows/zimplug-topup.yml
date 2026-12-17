@@ -1,0 +1,40 @@
+name: ZimPlug targeted media top-up
+on:
+  push:
+    branches: [zimplug-acquisition]
+    paths: ['.github/workflows/zimplug-topup.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  acquire:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      TOPUP_SHARDS: '6'
+      TOPUP_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '50147560271'
+          name: zimplug-review-report
+          path: prior
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade yt-dlp av Pillow imageio-ffmpeg
+      - run: python zimplug/topup.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zimplug-targeted-topup-${{ matrix.shard }}
+          path: zimplug-output/
+          retention-days: 7
+          if-no-files-found: error
