@@ -1,0 +1,50 @@
+name: ZimPlug consolidate native review catalogue
+on:
+  push:
+    branches: [zimplug-acquisition]
+    paths: ['.github/workflows/zimplug-consolidate.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  consolidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the existing profile expansion workflow
+        run: |
+          for i in $(seq 1 110); do
+            state=$(gh run view 50146825534 --json status --jq .status)
+            echo "$state"
+            if [ "$state" = completed ]; then exit 0; fi
+            sleep 30
+          done
+          exit 1
+      - name: Retrieve validated media artifacts
+        run: |
+          mkdir -p retrieved
+          for id in 50140842647 50146200479 50146483661 50146666189 50146825534; do
+            gh run download "$id" --dir "retrieved/$id"
+          done
+      - name: Consolidate and select category-balanced media
+        run: python zimplug/consolidate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zimplug-review-report
+          path: |
+            review/catalog.json
+            review/all-validated.json
+            review/report.json
+            review/errors.json
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zimplug-native-review-packs
+          path: review/*.zip
+          retention-days: 7
+          compression-level: 0
