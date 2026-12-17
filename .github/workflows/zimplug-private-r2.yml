@@ -1,6 +1,9 @@
 name: ZimPlug private R2 media upload
 on:
   workflow_dispatch:
+  push:
+    branches: [zimplug-acquisition]
+    paths: ['zimplug/r2-upload-ready.txt']
 permissions:
   actions: read
   contents: read
