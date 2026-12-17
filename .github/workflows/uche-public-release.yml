@@ -1,0 +1,67 @@
+name: Publish verified Ucheunfiltered archive
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/uche-public-release.yml'
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: uche-public-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '50005514750'
+          pattern: ucheunfiltered-*
+          path: retrieved
+      - name: Verify and package existing archives
+        run: |
+          python - <<'PY'
+          import pathlib,json,hashlib,zipfile
+          root=pathlib.Path('retrieved')
+          out=pathlib.Path('release')
+          out.mkdir(exist_ok=True)
+          catalog=json.loads((root/'ucheunfiltered-catalog'/'index.json').read_text())
+          ids=set()
+          records=[]
+          for i in range(1,7):
+              name=f'ucheunfiltered-batch-{i:04d}'
+              folder=root/name
+              manifest=json.loads((folder/'manifest.json').read_text())
+              files=list(folder.glob('*.mp4'))
+              expected=5 if i==6 else 25
+              assert len(files)==expected,(name,len(files))
+              for row in manifest:
+                  assert row['status']=='review_before_publication',row
+                  p=folder/row['file']
+                  with p.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+                  assert digest==row['sha256'],p.name
+                  assert row['id'] not in ids,row['id']
+                  ids.add(row['id'])
+                  records.append(row)
+              with zipfile.ZipFile(out/(name+'.zip'),'w',compression=zipfile.ZIP_STORED) as z:
+                  for p in sorted(folder.iterdir()):
+                      if p.is_file(): z.write(p,p.name)
+          assert len(ids)==catalog['count']==130
+          (out/'catalog.json').write_text(json.dumps({'profile':'@ucheunfiltered','count':len(ids),'posts':records},ensure_ascii=False,indent=2))
+          print('Verified',len(ids),'MP4s, six ZIP files and catalogue')
+          PY
+      - name: Publish release
+        run: |
+          tag=ucheunfiltered-2026-12-17
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" release/* --clobber
+          else
+            gh release create "$tag" release/* --target main --title "Ucheunfiltered media archive — 130 videos" --notes "Six verified ZIP batches containing 130 MP4 videos and source manifests. Creator attribution retained. Review content and audio rights before reposting."
+          fi
+          gh release view "$tag" --json url,isDraft,assets
