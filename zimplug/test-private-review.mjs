@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+const source=await fs.readFile('zimplug/private-review-worker.js','utf8');
+const worker=(await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))).default;
+const base='https://review.invalid', secret='test-only-not-a-deployed-secret', payload=new Uint8Array([0,1,2,3,4,5]);
+const obj={size:payload.length,range:{offset:0,length:4},httpEtag:'"test"',body:payload.slice(0,4),writeHttpMetadata(h){h.set('Content-Type','video/mp4')}};
+const env={REVIEW_SECRET:secret,MEDIA:{get:async key=>key.endsWith('catalog.json')?{body:JSON.stringify({count:650,items:[]})}:obj,head:async()=>obj}};
+const req=(path,options={})=>worker.fetch(new Request(base+path,options),env);
+assert.equal((await req('/')).status,200);
+assert.equal((await req('/catalog')).status,401);
+assert.equal((await req('/media/example.mp4')).status,401);
+const form=new URLSearchParams({pass:secret});
+const login=await req('/login',{method:'POST',body:form});
+assert.equal(login.status,303);
+const cookie=login.headers.get('set-cookie').split(';')[0];
+assert(cookie.startsWith('__Host-zimplug-review='));
+assert.match(await (await req('/',{headers:{cookie}})).text(),/PRIVATE REVIEW/);
+assert.equal((await req('/catalog',{headers:{cookie}})).status,200);
+const range=await req('/media/example.mp4',{headers:{cookie,Range:'bytes=0-3'}});
+assert.equal(range.status,206);
+assert.equal(range.headers.get('content-range'),'bytes 0-3/6');
+assert.equal((await range.arrayBuffer()).byteLength,4);
+const bad=await req('/login',{method:'POST',body:new URLSearchParams({pass:'incorrect'})});
+assert.equal(bad.status,401);
+console.log('Unit checks passed: authentication, signed session, catalogue and range playback');
+const live='https://zimplug-private-review.makwatatino.workers.dev';
+const response=await fetch(live,{signal:AbortSignal.timeout(20000)});
+assert.equal(response.status,200);assert.match(await response.text(),/Review access code/);
+for(const path of ['/catalog','/media/7663506768890252558.mp4']){
+ const r=await fetch(live+path,{signal:AbortSignal.timeout(20000)});
+ assert.equal(r.status,401);
+}
+const publicPage=await fetch('https://zimplug.pages.dev',{signal:AbortSignal.timeout(20000)});
+assert.equal(publicPage.status,200);assert.match(await publicPage.text(),/zimplug-private-review\.makwatatino\.workers\.dev/);
+console.log('Live checks passed: sign-in page, anonymous access blocked, public app linked');
