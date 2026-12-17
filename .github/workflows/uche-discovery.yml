@@ -1,0 +1,29 @@
+name: Discover Ucheunfiltered posts
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/uche-discovery.yml'
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install standard public-media metadata tool
+        run: python -m pip install --upgrade yt-dlp
+      - name: Discover up to 20 public posts
+        run: |
+          mkdir -p discovery
+          yt-dlp --flat-playlist --playlist-end 20 --skip-download --dump-single-json --socket-timeout 20 --retries 0 --extractor-retries 0 'https://www.tiktok.com/@ucheunfiltered' > discovery/posts.json
+          python -m json.tool discovery/posts.json > /dev/null
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: ucheunfiltered-public-posts
+          path: discovery/posts.json
+          retention-days: 3
