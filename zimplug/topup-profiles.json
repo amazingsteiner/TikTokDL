@@ -1,0 +1,226 @@
+[
+  {
+    "handle": "newslot_groceries",
+    "business": "Newslot Investments",
+    "category": "Food and groceries",
+    "remaining": 3,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "juicybitesandmore_zw",
+    "business": "Juicy Bites & More",
+    "category": "Food and groceries",
+    "remaining": 3,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "meats65",
+    "business": "TADEX MEATS HARARE🥩WHOLESALE",
+    "category": "Food and groceries",
+    "remaining": 3,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "mbare.online",
+    "business": "Mbare online",
+    "category": "Food and groceries",
+    "remaining": 3,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "eurekawholefoods",
+    "business": "EUREKA WHOLE FOODS.",
+    "category": "Food and groceries",
+    "remaining": 3,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "rehobothrealtorszw",
+    "business": "realtors Zw",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "zimbabwerealestate",
+    "business": "zimbabwerealestate",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "wanapekugara.zimb",
+    "business": "WANAPEKUGARA ZIMBABWE",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "apgpropertyzw",
+    "business": "apgpropertyzw",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "seeffbyo",
+    "business": "Seeff Properties Matebeleland",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "spigotadvertising",
+    "business": "Spigot",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "miss.precious.sibanda",
+    "business": "miss.precious.sibanda",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "real.estate.mania",
+    "business": "Real Estate Mania",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "zenon.real.estate0",
+    "business": "Zenon Real Estate",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "grant.the.realtor",
+    "business": "Grant The Realtor",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "treypaktherealtor",
+    "business": "treypak the realtor",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "monopolyzimbabwe",
+    "business": "monopolyzimbabwe",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "russorealtor",
+    "business": "russorealtor",
+    "category": "Property and rentals",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "proeduhometutorial",
+    "business": "ProEdu Home Tutorials Zw",
+    "category": "Education",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "sir_elam",
+    "business": "Sir Elam",
+    "category": "Education",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "yourgirltino_002",
+    "business": "Thee English Tutor 🦋💫",
+    "category": "Education",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "zimpex_online_academy",
+    "business": "ZimPex Online Academy",
+    "category": "Education",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "shalom.light.acad",
+    "business": "Shalom Light Academy",
+    "category": "Education",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "sirjusticeacetutor",
+    "business": "Sir Justice Ace Tutor",
+    "category": "Education",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "premium_baking_school",
+    "business": "premium baking and culinary",
+    "category": "Education",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "omega.learning.ac",
+    "business": "Omega Learning Academy",
+    "category": "Education",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "holdemtutors",
+    "business": "Holdem One on One Tutor",
+    "category": "Education",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  },
+  {
+    "handle": "0787794055sirshepherd",
+    "business": "SIR SAGACIOUS",
+    "category": "Education",
+    "remaining": 4,
+    "permission": "unverified",
+    "status": "review_only"
+  }
+]
