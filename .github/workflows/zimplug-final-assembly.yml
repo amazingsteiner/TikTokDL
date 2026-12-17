@@ -1,0 +1,50 @@
+name: ZimPlug final media quota assembly
+on:
+  push:
+    branches: [zimplug-acquisition]
+    paths: ['.github/workflows/zimplug-final-assembly.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for targeted top-up run
+        run: |
+          for i in $(seq 1 100); do
+            state=$(gh run view 50148609284 --json status --jq .status)
+            echo "$state"
+            if [ "$state" = completed ]; then exit 0; fi
+            sleep 30
+          done
+          exit 1
+      - name: Retrieve all validated batches
+        run: |
+          mkdir -p retrieved
+          for id in 50140842647 50146200479 50146483661 50146666189 50146825534 50148609284; do
+            gh run download "$id" --dir "retrieved/$id"
+          done
+      - name: Select and verify category quotas
+        run: python zimplug/consolidate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zimplug-final-report
+          path: |
+            review/catalog.json
+            review/all-validated.json
+            review/report.json
+            review/errors.json
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zimplug-final-review-packs
+          path: review/*.zip
+          retention-days: 7
+          compression-level: 0
