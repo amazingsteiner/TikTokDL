@@ -18,11 +18,14 @@ jobs:
           base='https://zimplug.pages.dev'
           def req(path,data=None):
               try:
-                  with urllib.request.urlopen(urllib.request.Request(base+path,data=data),timeout=20) as r:
+                  with urllib.request.urlopen(urllib.request.Request(base+path,data=data,headers={'User-Agent':'Mozilla/5.0 ZimPlug QA','Cache-Control':'no-cache'}),timeout=20) as r:
                       return r.status,r.read().decode('utf-8',errors='replace')
               except urllib.error.HTTPError as e:
                   return e.code,e.read().decode('utf-8',errors='replace')
           status,html=req('/')
+          print('Root HTTP',status,'response:',html[:400] if status!=200 else 'HTML loaded')
+          for path in ['/catalog','/media/7663506768890252558.mp4']:
+              code,body=req(path); print(path,code,body[:200])
           assert status==200 and 'Unlock media feed' in html and "fetch('/catalog'" in html, status
           assert 'zimplug-private-review.makwatatino.workers.dev' not in html
           assert '<iframe' not in html
