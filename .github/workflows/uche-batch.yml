@@ -1,0 +1,60 @@
+name: Acquire Ucheunfiltered media batch
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/uche-batch.yml'
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install standard downloader
+        run: python -m pip install --upgrade yt-dlp
+      - name: Download up to five authorized public videos
+        shell: bash
+        run: |
+          mkdir -p batch
+          set +e
+          yt-dlp --ignore-errors --playlist-end 20 --max-downloads 5 --no-overwrites --socket-timeout 20 --retries 0 --extractor-retries 0 --write-info-json --format 'b[ext=mp4]/bv*[ext=mp4]+ba[ext=m4a]' --merge-output-format mp4 --restrict-filenames -o 'batch/%(id)s.%(ext)s' 'https://www.tiktok.com/@ucheunfiltered'
+          result=$?
+          set -e
+          echo "Downloader exit code: $result"
+          count=0
+          for video in batch/*.mp4; do
+            [ -f "$video" ] || continue
+            if ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 "$video" | grep -q .; then
+              count=$((count+1))
+            else
+              rm -f "$video"
+            fi
+          done
+          echo "Verified MP4 files: $count"
+          echo "Verified MP4 files: $count / 5" >> "$GITHUB_STEP_SUMMARY"
+          test "$count" -gt 0
+      - name: Generate source and caption manifest
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          folder=pathlib.Path('batch')
+          result=[]
+          for p in sorted(folder.glob('*.mp4')):
+              m=p.with_suffix('.info.json')
+              data=json.loads(m.read_text()) if m.exists() else {}
+              result.append({'file':p.name,'source':data.get('webpage_url') or 'https://www.tiktok.com/@ucheunfiltered/video/'+p.stem,'creator':'@ucheunfiltered','original_caption':data.get('description',''),'bytes':p.stat().st_size,'status':'review_before_publication'})
+          (folder/'manifest.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          for p in folder.glob('*.info.json'):
+              p.unlink()
+          print('Manifest entries:',len(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ucheunfiltered-mp4-batch
+          path: batch/
+          retention-days: 3
+          if-no-files-found: error
