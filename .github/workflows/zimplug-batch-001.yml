@@ -17,8 +17,8 @@ jobs:
           python-version: '3.12'
       - name: Install acquisition and processing tools
         run: |
-          python -m pip install --upgrade yt-dlp av Pillow
-          ffmpeg -version
+          python -m pip install --upgrade yt-dlp av Pillow imageio-ffmpeg
+          python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())'
       - name: Acquire and optimise review media
         run: python zimplug/process-batch.py
       - uses: actions/upload-artifact@v4
