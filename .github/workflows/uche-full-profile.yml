@@ -1,0 +1,121 @@
+name: Archive Ucheunfiltered full profile
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/uche-full-profile.yml'
+permissions:
+  contents: read
+concurrency:
+  group: uche-full-profile
+  cancel-in-progress: false
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade yt-dlp
+      - name: Discover the entire public profile
+        run: |
+          mkdir -p catalog
+          yt-dlp --flat-playlist --skip-download --dump-single-json --socket-timeout 30 --retries 1 --extractor-retries 1 'https://www.tiktok.com/@ucheunfiltered' > catalog/profile.json
+      - name: Deduplicate and divide the catalogue into batches
+        id: plan
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, re, math
+          data=json.loads(pathlib.Path('catalog/profile.json').read_text())
+          posts={}
+          for entry in data.get('entries') or []:
+              if not isinstance(entry,dict): continue
+              vid=str(entry.get('id',''))
+              if re.fullmatch(r'[0-9]{15,22}',vid):
+                  posts[vid]={'id':vid,'url':'https://www.tiktok.com/@ucheunfiltered/video/'+vid}
+          ids=list(posts)
+          if not ids: raise SystemExit('No public video IDs found')
+          size=max(25,math.ceil(len(ids)/256))
+          batches=[{'batch':f'{i//size+1:04d}','ids':','.join(ids[i:i+size])} for i in range(0,len(ids),size)]
+          pathlib.Path('catalog/index.json').write_text(json.dumps({'profile':'@ucheunfiltered','count':len(ids),'batches':len(batches),'posts':list(posts.values())},indent=2))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('matrix='+json.dumps({'include':batches},separators=(',',':'))+'\n')
+              f.write('count='+str(len(ids))+'\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(f'Discovered {len(ids)} unique public posts in {len(batches)} batches.\n')
+          print(f'Discovered {len(ids)} unique public posts in {len(batches)} batches.')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ucheunfiltered-catalog
+          path: catalog/index.json
+          retention-days: 30
+          if-no-files-found: error
+  archive:
+    needs: discover
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    env:
+      VIDEO_IDS: ${{ matrix.ids }}
+      BATCH_NUMBER: ${{ matrix.batch }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade yt-dlp av
+      - name: Acquire and validate public videos
+        run: |
+          python - <<'PY'
+          import av, hashlib, json, os, pathlib, subprocess
+          folder=pathlib.Path('batch')
+          folder.mkdir(exist_ok=True)
+          manifest=[]
+          for vid in os.environ['VIDEO_IDS'].split(','):
+              url='https://www.tiktok.com/@ucheunfiltered/video/'+vid
+              row={'id':vid,'source':url,'creator':'@ucheunfiltered','status':'unavailable'}
+              p=folder/(vid+'.mp4')
+              meta=folder/(vid+'.info.json')
+              try:
+                  result=subprocess.run(['yt-dlp','--no-playlist','--no-overwrites','--socket-timeout','20','--retries','1','--extractor-retries','1','--write-info-json','--format','b[ext=mp4]','--no-progress','-o',str(folder/'%(id)s.%(ext)s'),url],capture_output=True,text=True,timeout=90)
+                  if result.returncode or not p.is_file():
+                      row['reason']=(result.stderr or result.stdout or 'No MP4 returned').strip()[-500:]
+                  else:
+                      with av.open(str(p)) as c:
+                          stream=c.streams.video[0]
+                          frame=next(c.decode(video=0),None)
+                          if frame is None: raise ValueError('No decodable video frame')
+                          row.update(width=frame.width,height=frame.height,codec=stream.codec_context.name)
+                      data=json.loads(meta.read_text()) if meta.exists() else {}
+                      row.update(file=p.name,bytes=p.stat().st_size,sha256=hashlib.file_digest(p.open('rb'),'sha256').hexdigest(),original_caption=data.get('description') or '',status='review_before_publication')
+              except Exception as exc:
+                  row['reason']=str(exc)
+              finally:
+                  if row['status']!='review_before_publication':
+                      p.unlink(missing_ok=True)
+                  meta.unlink(missing_ok=True)
+                  for f in folder.glob(vid+'*.part*'): f.unlink(missing_ok=True)
+                  manifest.append(row)
+                  (folder/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
+                  print(vid,row['status'],row.get('bytes',0),flush=True)
+          good=sum(r['status']=='review_before_publication' for r in manifest)
+          summary={'batch':os.environ['BATCH_NUMBER'],'attempted':len(manifest),'saved':good,'unavailable':len(manifest)-good}
+          (folder/'summary.json').write_text(json.dumps(summary,indent=2))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(f"Batch {summary['batch']}: {good}/{len(manifest)} MP4s validated. Review content and audio rights before publishing.\n")
+          print('BATCH_SUMMARY',json.dumps(summary),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ucheunfiltered-batch-${{ matrix.batch }}
+          path: batch/
+          retention-days: 30
+          if-no-files-found: error
