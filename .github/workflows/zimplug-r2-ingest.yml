@@ -38,3 +38,5 @@ jobs:
           name: zimplug-r2-verified-upload
           path: r2-upload-report.json
           retention-days: 7
+
+# Restore retained production media following storage reset, 2026-12-18.
